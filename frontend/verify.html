@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Verifying — Magic Link</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --border: #222222;
+      --text: #f0ede8;
+      --muted: #666;
+      --accent: #c8f562;
+      --accent-dim: rgba(200, 245, 98, 0.12);
+      --accent-glow: rgba(200, 245, 98, 0.25);
+      --danger: #ff6b6b;
+      --danger-dim: rgba(255, 107, 107, 0.08);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(200,245,98,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,245,98,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+    }
+
+    .page {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px 40px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+    }
+
+    /* ── Verifying ── */
+    .state { animation: fadeIn 0.4s ease both; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .ring-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    .ring {
+      width: 64px; height: 64px;
+      border: 3px solid #1a1a1a;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .big-icon {
+      font-size: 60px;
+      display: block;
+      margin-bottom: 20px;
+      animation: pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes pop {
+      from { transform: scale(0.4); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+
+    h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 26px;
+      font-weight: 400;
+      margin-bottom: 10px;
+      letter-spacing: -0.3px;
+    }
+
+    h1 em { font-style: italic; color: var(--accent); }
+
+    p {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .email-badge {
+      display: inline-block;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 500;
+      margin-top: 12px;
+      letter-spacing: 0.01em;
+    }
+
+    /* ── Redirect countdown ── */
+    .countdown {
+      margin-top: 24px;
+      font-size: 13px;
+      color: #444;
+    }
+    .countdown strong { color: var(--muted); }
+
+    /* ── Error state ── */
+    .error-card {
+      background: var(--danger-dim);
+      border: 1px solid rgba(255,107,107,0.2);
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+      text-align: left;
+    }
+    .error-card p { color: var(--danger); font-size: 14px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 24px;
+      background: var(--accent);
+      color: #0a0a0a;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.2s, transform 0.15s;
+    }
+    .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: #3a3a3a; color: var(--text); opacity: 1; }
+
+    .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+    /* ── Token detail (manual input) ── */
+    .manual-section { margin-top: 20px; }
+    .manual-section label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-align: left;
+    }
+    .manual-section input {
+      width: 100%;
+      background: #0f0f0f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      outline: none;
+      margin-bottom: 10px;
+    }
+    .manual-section input:focus { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+
+      <!-- Verifying state -->
+      <div class="state" id="verifyingState">
+        <div class="ring-wrap"><div class="ring"></div></div>
+        <h1>Verifying your link…</h1>
+        <p>Hang on while we authenticate you securely.</p>
+      </div>
+
+      <!-- Success state -->
+      <div class="state" id="successState" style="display:none;">
+        <span class="big-icon">✅</span>
+        <h1>Welcome <em>back!</em></h1>
+        <p>You've been signed in successfully.</p>
+        <div class="email-badge" id="userEmail"></div>
+        <div class="countdown" id="countdown"></div>
+      </div>
+
+      <!-- Error state -->
+      <div class="state" id="errorState" style="display:none;">
+        <span class="big-icon">⚠️</span>
+        <h1>Link <em>invalid</em></h1>
+        <div class="error-card">
+          <p id="errorMsg">This magic link is invalid, expired, or has already been used.</p>
+        </div>
+        <br/>
+        <a href="/index.html" class="btn">← Request a new link</a>
+
+        <div class="divider"></div>
+
+        <!-- Manual verify fallback -->
+        <div class="manual-section">
+          <p style="font-size:13px; color:var(--muted); margin-bottom:14px;">Or verify manually:</p>
+          <label>Email</label>
+          <input type="email" id="manualEmail" placeholder="you@example.com"/>
+          <label>Token</label>
+          <input type="text" id="manualToken" placeholder="Paste token from the URL"/>
+          <button class="btn" style="width:100%; justify-content:center;" onclick="verifyManually()">Verify Token</button>
+        </div>
+      </div>
+
+      <!-- No-params state -->
+      <div class="state" id="noParamsState" style="display:none;">
+        <span class="big-icon">🔗</span>
+        <h1>Magic Link <em>verifier</em></h1>
+        <p>Paste your token and email below to sign in manually.</p>
+        <div class="manual-section" style="margin-top:24px; text-align:left;">
+          <label>Email</label>
+          <input type="email" id="manualEmail2" placeholder="you@example.com"/>
+          <label>Token</label>
+          <input type="text" id="manualToken2" placeholder="Token from your magic link URL"/>
+          <button class="btn" style="width:100%; justify-content:center; margin-top:4px;" onclick="verifyManually2()">Sign In</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:3001/api";
+
+    function getParams() {
+      const p = new URLSearchParams(window.location.search);
+      return { token: p.get("token"), email: p.get("email") };
+    }
+
+    function saveSession(token, email) {
+      localStorage.setItem("magic_jwt", token);
+      localStorage.setItem("magic_user_email", email);
+    }
+
+    function showState(id) {
+      ["verifyingState","successState","errorState","noParamsState"].forEach(s => {
+        document.getElementById(s).style.display = (s === id) ? "block" : "none";
+      });
+    }
+
+    function startRedirectCountdown(seconds = 3, destination = "/dashboard.html") {
+      const el = document.getElementById("countdown");
+      let t = seconds;
+      el.innerHTML = `Redirecting in <strong>${t}s</strong>…`;
+      const iv = setInterval(() => {
+        t--;
+        if (t <= 0) {
+          clearInterval(iv);
+          window.location.href = destination;
+        } else {
+          el.innerHTML = `Redirecting in <strong>${t}s</strong>…`;
+        }
+      }, 1000);
+    }
+
+    async function verifyToken(token, email) {
+      const res = await fetch(`${API_BASE}/auth/verify-token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, email }),
+      });
+      return { ok: res.ok, data: await res.json() };
+    }
+
+    async function init() {
+      const { token, email } = getParams();
+
+      if (!token || !email) {
+        showState("noParamsState");
+        return;
+      }
+
+      showState("verifyingState");
+
+      try {
+        const { ok, data } = await verifyToken(token, email);
+
+        if (ok && data.token) {
+          saveSession(data.token, data.user.email);
+          showState("successState");
+          document.getElementById("userEmail").textContent = data.user.email;
+          startRedirectCountdown(3, "/dashboard.html");
+        } else {
+          showState("errorState");
+          document.getElementById("errorMsg").textContent = data.error || "Verification failed.";
+        }
+      } catch (err) {
+        showState("errorState");
+        document.getElementById("errorMsg").textContent = "Network error. Is the backend running?";
+      }
+    }
+
+    async function verifyManually() {
+      const email = document.getElementById("manualEmail").value.trim();
+      const token = document.getElementById("manualToken").value.trim();
+      await doManualVerify(email, token);
+    }
+
+    async function verifyManually2() {
+      const email = document.getElementById("manualEmail2").value.trim();
+      const token = document.getElementById("manualToken2").value.trim();
+      await doManualVerify(email, token);
+    }
+
+    async function doManualVerify(email, token) {
+      if (!email || !token) return alert("Please fill in both fields.");
+      try {
+        const { ok, data } = await verifyToken(token, email);
+        if (ok && data.token) {
+          saveSession(data.token, data.user.email);
+          showState("successState");
+          document.getElementById("userEmail").textContent = data.user.email;
+          startRedirectCountdown(3, "/dashboard.html");
+        } else {
+          alert(data.error || "Verification failed.");
+        }
+      } catch (err) {
+        alert("Network error. Is the backend running?");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — Magic Link Auth</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface-2: #161616;
+      --border: #1e1e1e;
+      --text: #f0ede8;
+      --muted: #555;
+      --muted-2: #888;
+      --accent: #c8f562;
+      --accent-dim: rgba(200, 245, 98, 0.1);
+      --accent-glow: rgba(200, 245, 98, 0.2);
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; -webkit-font-smoothing: antialiased; }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(200,245,98,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,245,98,0.025) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10,10,10,0.8);
+      backdrop-filter: blur(12px);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Instrument Serif', serif;
+      font-size: 20px;
+      color: var(--text);
+    }
+
+    .logo-dot {
+      width: 28px; height: 28px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 16px; }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 6px 14px 6px 8px;
+      font-size: 13px;
+      color: var(--muted-2);
+    }
+
+    .avatar {
+      width: 26px; height: 26px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .logout-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .logout-btn:hover { border-color: #333; color: var(--text); }
+
+    /* ── Main ── */
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 48px 32px;
+      animation: fadeIn 0.5s ease both;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .greeting {
+      margin-bottom: 48px;
+    }
+
+    .greeting .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      border-radius: 100px;
+      padding: 4px 12px;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      margin-bottom: 16px;
+    }
+
+    .greeting h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 40px;
+      font-weight: 400;
+      letter-spacing: -0.8px;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .greeting h1 em { font-style: italic; color: var(--accent); }
+
+    .greeting p { font-size: 15px; color: var(--muted-2); }
+
+    /* ── Cards grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      transition: border-color 0.2s;
+    }
+    .info-card:hover { border-color: #2a2a2a; }
+
+    .card-icon { font-size: 24px; margin-bottom: 14px; display: block; }
+    .card-label { font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    .card-value { font-size: 16px; font-weight: 500; color: var(--text); word-break: break-all; }
+    .card-value.mono { font-family: 'Courier New', monospace; font-size: 13px; color: var(--muted-2); }
+
+    /* ── Status row ── */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .dot {
+      width: 8px; height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--accent);
+      animation: pulse 2s ease infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.4; }
+    }
+    .status-label { font-size: 13px; color: var(--muted-2); }
+
+    /* ── JWT viewer ── */
+    .jwt-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      margin-top: 16px;
+    }
+
+    .jwt-section h2 {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted-2);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .jwt-raw {
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+      line-height: 1.6;
+      max-height: 80px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .jwt-parts { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+    .jwt-part { display: flex; flex-direction: column; gap: 4px; }
+    .jwt-part-label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .jwt-part-value {
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: var(--muted-2);
+      word-break: break-all;
+    }
+    .jwt-part-value.decoded { color: var(--accent); white-space: pre; overflow-x: auto; }
+
+    /* ── Protected resource demo ── */
+    .demo-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      margin-top: 16px;
+    }
+
+    .demo-section h2 { font-size: 14px; font-weight: 500; color: var(--muted-2); margin-bottom: 14px; }
+
+    .api-btn {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .api-btn:hover { background: rgba(200,245,98,0.18); }
+
+    .api-response {
+      margin-top: 14px;
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: var(--muted-2);
+      white-space: pre;
+      overflow-x: auto;
+      display: none;
+      line-height: 1.6;
+    }
+    .api-response.visible { display: block; }
+
+    /* ── Loading overlay ── */
+    #loadingOverlay {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      transition: opacity 0.3s;
+    }
+    .loading-ring {
+      width: 40px; height: 40px;
+      border: 3px solid #1a1a1a;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <div id="loadingOverlay">
+    <div class="loading-ring"></div>
+  </div>
+
+  <nav>
+    <div class="nav-logo">
+      <div class="logo-dot">✦</div>
+      Magic Auth
+    </div>
+    <div class="nav-right">
+      <div class="user-pill">
+        <div class="avatar" id="avatarInitial">?</div>
+        <span id="navEmail">—</span>
+      </div>
+      <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+  </nav>
+
+  <main>
+    <div class="greeting">
+      <div class="badge">✅ Authenticated via Magic Link</div>
+      <h1>You're in, <em id="firstName">friend</em>.</h1>
+      <p>No password was needed. Welcome to your dashboard.</p>
+    </div>
+
+    <div class="grid">
+      <div class="info-card">
+        <span class="card-icon">📧</span>
+        <div class="card-label">Signed in as</div>
+        <div class="card-value" id="emailDisplay">—</div>
+        <div class="status-row">
+          <div class="dot"></div>
+          <span class="status-label">Active session</span>
+        </div>
+      </div>
+
+      <div class="info-card">
+        <span class="card-icon">🔐</span>
+        <div class="card-label">Auth method</div>
+        <div class="card-value">Magic Link</div>
+        <div class="card-label" style="margin-top:10px;">Session type</div>
+        <div class="card-value" style="font-size:14px; color:var(--muted-2);">JWT (7-day expiry)</div>
+      </div>
+
+      <div class="info-card">
+        <span class="card-icon">⏰</span>
+        <div class="card-label">Token issued</div>
+        <div class="card-value" id="issuedAt" style="font-size:14px;">—</div>
+        <div class="card-label" style="margin-top:10px;">Expires</div>
+        <div class="card-value" id="expiresAt" style="font-size:13px; color:var(--muted-2);">—</div>
+      </div>
+    </div>
+
+    <!-- JWT Inspector -->
+    <div class="jwt-section">
+      <h2>🔑 Your JWT</h2>
+      <div class="jwt-raw" id="jwtRaw">—</div>
+      <div class="jwt-parts">
+        <div class="jwt-part">
+          <div class="jwt-part-label">Decoded Payload</div>
+          <div class="jwt-part-value decoded" id="jwtPayload">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Protected API demo -->
+    <div class="demo-section">
+      <h2>🛡 Protected API — GET /api/auth/me</h2>
+      <button class="api-btn" onclick="callMe()">Call /api/auth/me with JWT →</button>
+      <pre class="api-response" id="apiResponse"></pre>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE = "http://localhost:3001/api";
+
+    function getJWT() { return localStorage.getItem("magic_jwt"); }
+    function getEmail() { return localStorage.getItem("magic_user_email") || ""; }
+
+    function parseJWT(token) {
+      try {
+        const payload = token.split(".")[1];
+        const decoded = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+        return decoded;
+      } catch { return null; }
+    }
+
+    function formatDate(ts) {
+      return new Date(ts * 1000).toLocaleString(undefined, {
+        month: "short", day: "numeric", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    function initDashboard() {
+      const jwt = getJWT();
+      if (!jwt) {
+        window.location.href = "/index.html";
+        return;
+      }
+
+      const email = getEmail();
+      const payload = parseJWT(jwt);
+
+      // Hydrate UI
+      document.getElementById("navEmail").textContent = email;
+      document.getElementById("emailDisplay").textContent = email;
+      document.getElementById("avatarInitial").textContent = email[0]?.toUpperCase() || "?";
+
+      const firstName = email.split("@")[0].split(".")[0];
+      document.getElementById("firstName").textContent = firstName.charAt(0).toUpperCase() + firstName.slice(1);
+
+      if (payload) {
+        document.getElementById("issuedAt").textContent = formatDate(payload.iat);
+        document.getElementById("expiresAt").textContent = formatDate(payload.exp);
+        document.getElementById("jwtPayload").textContent = JSON.stringify(payload, null, 2);
+      }
+
+      const jwtRaw = document.getElementById("jwtRaw");
+      jwtRaw.textContent = jwt.slice(0, 80) + "…";
+
+      // Hide loading
+      const overlay = document.getElementById("loadingOverlay");
+      overlay.style.opacity = "0";
+      setTimeout(() => overlay.style.display = "none", 300);
+    }
+
+    async function callMe() {
+      const jwt = getJWT();
+      const el = document.getElementById("apiResponse");
+      el.classList.add("visible");
+      el.textContent = "Fetching…";
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/me`, {
+          headers: { "Authorization": `Bearer ${jwt}` }
+        });
+        const data = await res.json();
+        el.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        el.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    async function logout() {
+      try {
+        await fetch(`${API_BASE}/auth/logout`, { method: "POST" });
+      } catch (_) {}
+      localStorage.removeItem("magic_jwt");
+      localStorage.removeItem("magic_user_email");
+      window.location.href = "/index.html";
+    }
+
+    initDashboard();
+  </script>
+</body>
+</html>

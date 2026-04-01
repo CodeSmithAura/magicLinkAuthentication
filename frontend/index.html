@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In — Magic Link</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --border: #222222;
+      --border-lit: #3a3a3a;
+      --text: #f0ede8;
+      --muted: #666;
+      --accent: #c8f562;
+      --accent-dim: rgba(200, 245, 98, 0.12);
+      --accent-glow: rgba(200, 245, 98, 0.25);
+      --danger: #ff6b6b;
+      --danger-dim: rgba(255, 107, 107, 0.1);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Background grid ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(200,245,98,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,245,98,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Glow blob ── */
+    body::after {
+      content: '';
+      position: fixed;
+      top: -30%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 600px;
+      background: radial-gradient(ellipse, rgba(200,245,98,0.06) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 48px 40px 40px;
+      position: relative;
+      overflow: hidden;
+      animation: cardIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(24px) scale(0.97); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ── Header ── */
+    .logo-mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px; height: 48px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      border-radius: 12px;
+      font-size: 22px;
+      margin-bottom: 28px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-4px); }
+    }
+
+    h1 {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 30px;
+      font-weight: 400;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      margin-bottom: 8px;
+      line-height: 1.2;
+    }
+
+    h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 36px;
+      line-height: 1.5;
+    }
+
+    /* ── Form ── */
+    .form-group { position: relative; margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    input[type="email"] {
+      width: 100%;
+      background: #0f0f0f;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      letter-spacing: 0.01em;
+    }
+
+    input[type="email"]::placeholder { color: #3a3a3a; }
+
+    input[type="email"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    /* ── Button ── */
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0a0a0a;
+      border: none;
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: 'DM Sans', sans-serif;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .btn:hover:not(:disabled) {
+      opacity: 0.9;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px var(--accent-glow);
+    }
+
+    .btn:active:not(:disabled) { transform: translateY(0); }
+
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-icon { transition: transform 0.2s; }
+    .btn:hover:not(:disabled) .btn-icon { transform: translateX(3px); }
+
+    /* ── Spinner ── */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: #0a0a0a;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Messages ── */
+    .message {
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-top: 16px;
+      display: none;
+      animation: msgIn 0.3s ease both;
+    }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.success {
+      display: block;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-glow);
+      color: var(--accent);
+    }
+
+    .message.error {
+      display: block;
+      background: var(--danger-dim);
+      border: 1px solid rgba(255,107,107,0.25);
+      color: var(--danger);
+    }
+
+    /* ── Dev link box ── */
+    .dev-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      background: #0f0f0f;
+      border: 1px dashed #2a2a2a;
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      display: none;
+      word-break: break-all;
+    }
+    .dev-box.visible { display: block; }
+    .dev-box strong { color: #888; display: block; margin-bottom: 4px; }
+    .dev-box a { color: var(--accent); text-decoration: none; }
+    .dev-box a:hover { text-decoration: underline; }
+
+    /* ── Success state ── */
+    .sent-state {
+      text-align: center;
+      animation: cardIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+      display: none;
+    }
+    .sent-state.visible { display: block; }
+    .check-icon {
+      font-size: 52px;
+      margin-bottom: 20px;
+      display: block;
+      animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes pop {
+      from { transform: scale(0.5); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .sent-state h2 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 24px;
+      font-weight: 400;
+      margin-bottom: 10px;
+    }
+    .sent-state p { font-size: 14px; color: var(--muted); line-height: 1.6; }
+    .resend-btn {
+      margin-top: 24px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 20px;
+      font-size: 13px;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    .resend-btn:hover { border-color: var(--border-lit); color: var(--text); }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 24px;
+      font-size: 12px;
+      color: #333;
+      text-align: center;
+    }
+    .footer a { color: #555; text-decoration: none; }
+    .footer a:hover { color: var(--muted); }
+
+    /* ── Divider ── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 28px 0;
+    }
+
+    .features {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .feature {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+    .feature-icon { font-size: 16px; }
+    .feature-label {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="card">
+      <!-- Default form state -->
+      <div id="formState">
+        <div class="logo-mark">✦</div>
+        <h1>Sign in<br/><em>magically.</em></h1>
+        <p class="subtitle">No password. Just your email — we'll send a secure link that signs you in instantly.</p>
+
+        <div class="features">
+          <div class="feature">
+            <span class="feature-icon">⚡</span>
+            <span class="feature-label">One-click login</span>
+          </div>
+          <div class="feature">
+            <span class="feature-icon">🔒</span>
+            <span class="feature-label">Single-use token</span>
+          </div>
+          <div class="feature">
+            <span class="feature-icon">⏱</span>
+            <span class="feature-label">15 min expiry</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-group">
+          <label for="emailInput">Email address</label>
+          <input
+            type="email"
+            id="emailInput"
+            placeholder="you@example.com"
+            autocomplete="email"
+            autofocus
+          />
+        </div>
+
+        <button class="btn" id="submitBtn" onclick="requestLink()">
+          <span id="btnText">Send Magic Link</span>
+          <span class="btn-icon" id="btnIcon">→</span>
+          <div class="spinner" id="spinner" style="display:none;"></div>
+        </button>
+
+        <div class="message" id="errorMsg"></div>
+
+        <!-- Dev mode link -->
+        <div class="dev-box" id="devBox">
+          <strong>🛠 Dev Mode — Magic Link (not emailed):</strong>
+          <a id="devLink" href="#"></a>
+        </div>
+      </div>
+
+      <!-- Sent state -->
+      <div class="sent-state" id="sentState">
+        <span class="check-icon">📬</span>
+        <h2>Check your inbox</h2>
+        <p>We sent a magic link to<br/><strong id="sentEmail" style="color:var(--text)"></strong><br/><br/>Click the link in the email to sign in. It expires in 15 minutes.</p>
+        <button class="resend-btn" onclick="resetForm()">← Use a different email</button>
+      </div>
+    </div>
+
+    <p class="footer">
+      Secure passwordless auth &nbsp;·&nbsp; <a href="/verify.html">Verify a link manually</a>
+    </p>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:3001/api";
+
+    function setLoading(loading) {
+      const btn = document.getElementById("submitBtn");
+      const btnText = document.getElementById("btnText");
+      const btnIcon = document.getElementById("btnIcon");
+      const spinner = document.getElementById("spinner");
+      const input = document.getElementById("emailInput");
+
+      btn.disabled = loading;
+      input.disabled = loading;
+      btnText.textContent = loading ? "Sending…" : "Send Magic Link";
+      btnIcon.style.display = loading ? "none" : "inline";
+      spinner.style.display = loading ? "inline-block" : "none";
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("errorMsg");
+      el.className = "message error";
+      el.textContent = msg;
+    }
+
+    function clearError() {
+      const el = document.getElementById("errorMsg");
+      el.className = "message";
+      el.textContent = "";
+    }
+
+    async function requestLink() {
+      clearError();
+      const email = document.getElementById("emailInput").value.trim();
+
+      if (!email) return showError("Please enter your email address.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError("Please enter a valid email address.");
+
+      setLoading(true);
+
+      try {
+        const res = await fetch(`${API_BASE}/auth/request-link`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.error || "Something went wrong. Please try again.");
+          setLoading(false);
+          return;
+        }
+
+        // Dev mode — show link in UI
+        if (data._dev?.magicLink) {
+          const devBox = document.getElementById("devBox");
+          const devLink = document.getElementById("devLink");
+          devBox.classList.add("visible");
+          devLink.href = data._dev.magicLink;
+          devLink.textContent = data._dev.magicLink;
+        }
+
+        // Show sent confirmation
+        document.getElementById("sentEmail").textContent = email;
+        document.getElementById("formState").style.display = "none";
+        document.getElementById("sentState").classList.add("visible");
+
+      } catch (err) {
+        showError("Network error. Is the backend running?");
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function resetForm() {
+      document.getElementById("formState").style.display = "block";
+      document.getElementById("sentState").classList.remove("visible");
+      document.getElementById("emailInput").value = "";
+      document.getElementById("devBox").classList.remove("visible");
+      clearError();
+    }
+
+    // Enter key support
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("emailInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") requestLink();
+      });
+    });
+  </script>
+</body>
+</html>
